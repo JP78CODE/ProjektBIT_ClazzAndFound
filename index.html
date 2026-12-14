@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Clazz — Manajemen Ruang Kelas &amp; Smart Lost and Found</title>
+
+  <!-- Google Fonts: Space Grotesk, IBM Plex Sans, IBM Plex Mono (Anti-AI Slop) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- html5-qrcode CDN -->
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+
+  <style>
+    :root {
+      --bg-header: #14181F;
+      --text-header: #F4F4F5;
+      --bg-canvas: #EAE6DF;
+      --bg-panel: #DFDAD0;
+      --bg-board: #E3DFD7;
+      --bg-card: #FAF9F6;
+      --border-card: #CFC9BD;
+      --text-primary: #14181F;
+      --text-muted: #52525B;
+    }
+
+    body {
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: 'IBM Plex Sans', sans-serif;
+      line-height: 1.5;
+    }
+
+    h1, h2, h3, .font-heading {
+      font-family: 'Space Grotesk', sans-serif;
+      letter-spacing: -0.02em;
+    }
+
+    .font-mono-num {
+      font-family: 'IBM Plex Mono', monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .surface-header {
+      background-color: var(--bg-header);
+      color: var(--text-header);
+    }
+
+    .surface-panel {
+      background-color: var(--bg-panel);
+      border: 1px solid var(--border-card);
+    }
+
+    .surface-board {
+      background-color: var(--bg-board);
+      border: 1px solid var(--border-card);
+    }
+
+    .surface-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-card);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- TOP NAVIGATION BAR -->
+  <header class="surface-header sticky top-0 z-30 border-b border-zinc-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <div class="flex items-center gap-3">
+            <span class="inline-flex items-center justify-center w-9 h-9 rounded bg-amber-400 text-zinc-950 font-heading font-bold text-lg">C</span>
+            <h1 class="text-xl sm:text-2xl font-bold tracking-tight">Clazz</h1>
+            <span class="hidden sm:inline-block text-xs font-mono-num px-2 py-0.5 rounded bg-zinc-800 text-zinc-300 border border-zinc-700">PROTOTIPE DEMO</span>
+          </div>
+          <p class="text-xs text-zinc-400 mt-0.5">Sistem Manajemen, Peminjaman Ruang Kelas &amp; Smart Lost and Found</p>
+        </div>
+      </div>
+
+      <!-- Quick Access: Scan QR & Input Kode Unik -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="btn-open-qr" type="button" class="inline-flex items-center gap-2 px-3.5 py-2 rounded bg-amber-400 hover:bg-amber-300 text-zinc-950 font-semibold text-sm transition cursor-pointer">
+          <span>[QR]</span>
+          <span>Scan QR Pintu</span>
+        </button>
+
+        <form id="form-kode-unik" class="flex items-center gap-1.5">
+          <input id="input-kode-unik" type="text" placeholder="Kode Unik (mis. GTIL-101)" class="font-mono-num text-sm px-3 py-2 rounded bg-zinc-900 text-zinc-100 border border-zinc-700 focus:outline-none focus:border-amber-400 w-48 sm:w-52 uppercase" required />
+          <button type="submit" class="px-3.5 py-2 rounded bg-zinc-700 hover:bg-zinc-600 text-zinc-100 font-medium text-sm transition cursor-pointer">Akses</button>
+        </form>
+
+        <button id="btn-reset-demo" type="button" title="Reset data demo ke kondisi awal" class="px-3 py-2 rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-xs font-mono-num border border-zinc-700 cursor-pointer">Reset Demo</button>
+      </div>
+    </div>
+
+    <!-- Primary View Tabs -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 flex items-center gap-2 border-t border-zinc-800 pt-2">
+      <button id="tab-monitoring" type="button" class="px-4 py-2 text-sm font-semibold border-b-2 border-amber-400 text-amber-400 cursor-pointer">
+        Monitoring Ruangan (36)
+      </button>
+      <button id="tab-lost-found" type="button" class="px-4 py-2 text-sm font-semibold border-b-2 border-transparent text-zinc-400 hover:text-zinc-200 cursor-pointer">
+        Smart Lost &amp; Found Board
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+    <!-- VIEW 1: MONITORING 36 RUANGAN -->
+    <section id="view-monitoring" class="space-y-5">
+      <!-- Filter Gedung & Legenda 4 Warna -->
+      <div class="surface-panel rounded-lg p-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div class="flex flex-wrap items-center gap-2" id="building-filters">
+          <button data-gedung="ALL" type="button" class="filter-btn px-3 py-1.5 rounded text-sm font-semibold bg-zinc-900 text-zinc-100 cursor-pointer">Semua Gedung (36)</button>
+          <button data-gedung="JREM" type="button" class="filter-btn px-3 py-1.5 rounded text-sm font-medium surface-card text-zinc-800 hover:bg-zinc-200 cursor-pointer">JREM · Gedung Merah (12)</button>
+          <button data-gedung="GTIL" type="button" class="filter-btn px-3 py-1.5 rounded text-sm font-medium surface-card text-zinc-800 hover:bg-zinc-200 cursor-pointer">GTIL · Gedung Hijau (12)</button>
+          <button data-gedung="GKB" type="button" class="filter-btn px-3 py-1.5 rounded text-sm font-medium surface-card text-zinc-800 hover:bg-zinc-200 cursor-pointer">GKB · Gedung Abu-abu (12)</button>
+        </div>
+
+        <!-- 4-Color Legend -->
+        <div class="flex flex-wrap items-center gap-3 text-xs font-medium">
+          <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-emerald-600 inline-block"></span> Hijau: Kosong</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-amber-500 inline-block"></span> Kuning: Booked Akhir Pekan</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-red-600 inline-block"></span> Merah: Sedang Dipakai</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-zinc-900 inline-block"></span> Hitam: Kendala/Perbaikan</span>
+        </div>
+      </div>
+
+      <!-- Room Grid Container -->
+      <div id="rooms-container" class="space-y-6"></div>
+    </section>
+
+    <!-- VIEW 2: SMART LOST & FOUND BOARD -->
+    <section id="view-lost-found" class="hidden space-y-5">
+      <div class="surface-board rounded-lg p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <h2 class="text-xl font-bold">Smart Lost &amp; Found Board (Schedule Track &amp; Check)</h2>
+          <p class="text-sm text-zinc-700 mt-1">Setiap laporan barang temuan otomatis melacak Prodi/Kelas pengguna ruangan sebelumnya untuk mencegah klaim palsu (anti-fraud).</p>
+        </div>
+        <button id="btn-open-lf-modal" type="button" class="px-4 py-2.5 rounded bg-zinc-900 hover:bg-zinc-800 text-zinc-100 font-semibold text-sm whitespace-nowrap cursor-pointer">
+          + Lapor Barang Temuan
+        </button>
+      </div>
+
+      <div id="lost-found-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    </section>
+  </main>
+
+  <!-- MODAL: QR SCANNER -->
+  <div id="modal-qr" class="fixed inset-0 z-50 hidden bg-black/70 flex items-center justify-center p-4">
+    <div class="surface-card rounded-lg max-w-md w-full p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-bold">Scan QR Code Pintu Ruangan</h3>
+        <button id="btn-close-qr" type="button" class="text-sm font-semibold px-2 py-1 rounded bg-zinc-200 hover:bg-zinc-300 cursor-pointer">Tutup</button>
+      </div>
+      <div id="qr-reader" class="w-full rounded overflow-hidden border border-zinc-300 bg-zinc-900 min-h-[240px]"></div>
+      <p id="qr-status" class="text-xs text-zinc-600 font-mono-num">Arahkan kamera ke QR Code pintu ruangan...</p>
+    </div>
+  </div>
+
+  <!-- MODAL: BOOKING / CHECK-IN RUANGAN -->
+  <div id="modal-booking" class="fixed inset-0 z-50 hidden bg-black/70 flex items-center justify-center p-4 overflow-y-auto">
+    <div class="surface-card rounded-lg max-w-2xl w-full p-6 space-y-5 my-8">
+      <div class="flex items-start justify-between gap-4 border-b border-zinc-300 pb-4">
+        <div>
+          <div class="flex items-center gap-2.5">
+            <h3 id="modal-room-code" class="text-xl font-bold font-mono-num">GTIL-101</h3>
+            <span id="modal-room-badge" class="text-xs font-semibold px-2.5 py-0.5 rounded-full">Hijau</span>
+          </div>
+          <p id="modal-room-meta" class="text-xs text-zinc-600 mt-1">Gedung GTIL · Lantai 1</p>
+        </div>
+        <button id="btn-close-booking" type="button" class="text-sm font-semibold px-3 py-1 rounded bg-zinc-200 hover:bg-zinc-300 cursor-pointer">Tutup</button>
+      </div>
+
+      <!-- Locked State (Status Hitam) -->
+      <div id="booking-locked-box" class="hidden bg-zinc-900 text-zinc-100 rounded-lg p-4 space-y-2">
+        <p class="font-heading font-bold text-amber-400">RUANGAN TIDAK TERSEDIA (STATUS HITAM)</p>
+        <p id="booking-locked-reason" class="text-sm text-zinc-300"></p>
+        <p class="text-xs text-zinc-400">Formulir peminjaman dikunci hingga kendala selesai ditangani.</p>
+      </div>
+
+      <!-- Active Booking Form -->
+      <div id="booking-active-box" class="space-y-4">
+        <div class="flex gap-2 border-b border-zinc-300 pb-2">
+          <button id="btn-jalur-kbm" type="button" class="px-3.5 py-1.5 rounded text-sm font-semibold bg-zinc-900 text-zinc-100 cursor-pointer">Jalur A: KBM (Otomatis)</button>
+          <button id="btn-jalur-nonkbm" type="button" class="px-3.5 py-1.5 rounded text-sm font-semibold bg-zinc-200 text-zinc-800 cursor-pointer">Jalur B: Non-KBM (Manual)</button>
+        </div>
+
+        <!-- Form Jalur A: KBM -->
+        <form id="form-kbm" class="space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold mb-1">NIM / Nama Ketua Kelas</label>
+              <input id="kbm-ketua" type="text" placeholder="Contoh: 2101001 - Andi" class="w-full px-3 py-2 rounded border border-zinc-300 bg-white text-sm" required />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold mb-1">Pilih Kelas Demo</label>
+              <select id="kbm-kelas-select" class="w-full px-3 py-2 rounded border border-zinc-300 bg-white text-sm font-mono-num">
+                <option value="RKS-A">RKS-A (32 Mahasiswa)</option>
+                <option value="RKS-B">RKS-B (32 Mahasiswa)</option>
+                <option value="RKS-C">RKS-C (32 Mahasiswa)</option>
+                <option value="TRPL-A">TRPL-A (32 Mahasiswa)</option>
+                <option value="TRPL-B">TRPL-B (32 Mahasiswa)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="surface-panel rounded p-3.5 space-y-2 text-sm">
+            <div class="flex justify-between">
+              <span class="text-zinc-600">Mata Kuliah:</span>
+              <span id="kbm-mk" class="font-semibold text-right">-</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-zinc-600">Dosen Pengampu:</span>
+              <span id="kbm-dosen" class="font-medium text-right">-</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-zinc-600">Jadwal &amp; Durasi:</span>
+              <span id="kbm-jam" class="font-mono-num font-semibold text-right">-</span>
+            </div>
+            <div class="pt-2 border-t border-zinc-300">
+              <p class="text-xs font-semibold text-zinc-700 mb-1">Daftar Otomatis 32 Mahasiswa:</p>
+              <div id="kbm-mhs-list" class="max-h-28 overflow-y-auto text-xs font-mono-num text-zinc-700 bg-white/70 p-2 rounded border border-zinc-300"></div>
+            </div>
+          </div>
+
+          <button type="submit" class="w-full py-2.5 rounded bg-emerald-700 hover:bg-emerald-600 text-white font-semibold text-sm cursor-pointer">
+            Check-In KBM (Auto-Accept)
+          </button>
+        </form>
+
+        <!-- Form Jalur B: Non-KBM -->
+        <form id="form-nonkbm" class="hidden space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold mb-1">Nama Ketua Kelompok</label>
+              <input id="nonkbm-ketua" type="text" placeholder="Nama Ketua Kelompok" class="w-full px-3 py-2 rounded border border-zinc-300 bg-white text-sm" required />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold mb-1">Tanggal Pemakaian</label>
+              <input id="nonkbm-tanggal" type="date" class="w-full px-3 py-2 rounded border border-zinc-300 bg-white text-sm font-mono-num" required />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold mb-1">Jam Mulai</label>
+              <input id="nonkbm-mulai" type="time" value="13:00" class="w-full px-3 py-2 rounded border border-zinc-300 bg-white text-sm font-mono-num" required />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold mb-1">Jam Selesai</label>
+              <input id="nonkbm-selesai" type="time" value="15:30" class="w-full px-3 py-2 rounded border border-zinc-300 bg-white text-sm font-mono-num" required />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold mb-1">Daftar Anggota Kelompok (pisahkan dengan koma)</label>
+            <textarea id="nonkbm-anggota" rows="2" placeholder="Budi, Siti, Reza" class="w-full px-3 py-2 rounded border border-zinc-300 bg-white text-sm" required></textarea>
+          </div>
+
+          <p id="nonkbm-error" class="hidden text-xs font-semibold text-red-700 bg-red-100 border border-red-300 rounded p-2.5"></p>
+
+          <button type="submit" class="w-full py-2.5 rounded bg-zinc-900 hover:bg-zinc-800 text-white font-semibold text-sm cursor-pointer">
+            Ajukan Peminjaman Non-KBM (Auto-Accept)
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: LAPOR LOST & FOUND -->
+  <div id="modal-lf" class="fixed inset-0 z-50 hidden bg-black/70 flex items-center justify-center p-4">
+    <div class="surface-card rounded-lg max-w-md w-full p-6 space-y-4">
+      <div class="flex items-center justify-between border-b border-zinc-300 pb-3">
+        <h3 class="text-lg font-bold">Lapor Barang Temuan</h3>
+        <button id="btn-close-lf" type="button" class="text-sm font-semibold px-2.5 py-1 rounded bg-zinc-200 hover:bg-zinc-300 cursor-pointer">Tutup</button>
+      </div>
+
+      <form id="form-lf" class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold mb-1">Nama &amp; Ciri Barang</label>
+          <input id="lf-barang" type="text" placeholder="Contoh: Tumbler Hitam" class="w-full px-3 py-2 rounded border border-zinc-300 bg-white text-sm" required />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold mb-1">Ruangan Ditemukan</label>
+            <select id="lf-room" class="w-full px-3 py-2 rounded border border-zinc-300 bg-white text-sm font-mono-num"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">Hari &amp; Jam Temuan (Demo)</label>
+            <div class="flex gap-1">
+              <select id="lf-hari" class="w-1/2 px-2 py-2 rounded border border-zinc-300 bg-white text-xs">
+                <option value="Senin">Senin</option>
+                <option value="Selasa">Selasa</option>
+                <option value="Rabu">Rabu</option>
+                <option value="Kamis">Kamis</option>
+              </select>
+              <input id="lf-jam" type="time" value="10:05" class="w-1/2 px-2 py-2 rounded border border-zinc-300 bg-white text-xs font-mono-num" required />
+            </div>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold mb-1">Identitas Pelapor &amp; Prodi/Kelas</label>
+          <input id="lf-pelapor" type="text" placeholder="Contoh: Mhs TRPL-A" class="w-full px-3 py-2 rounded border border-zinc-300 bg-white text-sm" required />
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded bg-zinc-900 hover:bg-zinc-800 text-white font-semibold text-sm cursor-pointer">
+          Terbitkan ke Board (Schedule Track &amp; Check)
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <script type="module" src="clazz-app.js"></script>
+</body>
+</html>
